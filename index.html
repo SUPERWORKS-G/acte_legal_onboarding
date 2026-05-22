@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>acte.legal — admin onboarding playbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #000000; --grey: #707070; --rule: #c4c2bd; --white: #fafaf8;
+    --fs-sm: 14px; --fs-md: 24px; --fs-lg: 132px;
+    --mono: 'IBM Plex Mono', monospace;
+    --serif: 'DM Serif Display', Georgia, serif;
+  }
+  html, body {
+    background: var(--white); color: var(--grey);
+    font-family: var(--mono); font-size: var(--fs-sm); font-weight: 400;
+    letter-spacing: 0.3px; line-height: 1.15;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .slide {
+    width: 1340px; height: 800px; margin: 0 auto;
+    background: var(--white); padding: 64px 112px;
+    display: none; flex-direction: column;
+    position: relative;
+  }
+  .slide.active { display: flex; }
+
+  .topbar {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-family: var(--mono); font-size: var(--fs-sm); font-weight: 400;
+    color: var(--grey); letter-spacing: 0.3px; text-transform: lowercase;
+  }
+  .topbar-right { text-align: right; }
+  .brand-link, .back-link {
+    color: var(--rule); text-decoration: none; cursor: pointer;
+    border-bottom: 1px solid transparent; padding-bottom: 2px;
+    transition: color 0.12s, border-color 0.12s;
+  }
+  .brand-link:hover, .back-link:hover {
+    color: var(--grey); border-bottom-color: var(--grey);
+  }
+  .section-tag { color: var(--grey); user-select: none; }
+  .section-tag-num { color: var(--grey); margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .tab, .subtab {
+    color: var(--rule); cursor: pointer; user-select: none; text-decoration: none;
+    border-bottom: 1px solid transparent; padding-bottom: 2px;
+    transition: color 0.12s, border-color 0.12s;
+  }
+  .tab:hover, .subtab:hover {
+    color: var(--grey); border-bottom-color: var(--grey);
+  }
+  .tab-num { color: var(--rule); margin-right: 6px; font-variant-numeric: tabular-nums; transition: color 0.12s; }
+  .tab:hover .tab-num { color: var(--grey); }
+  .tab-sep, .subtab-sep { color: var(--rule); margin: 0 10px; user-select: none; }
+
+  /* Middle (shared between progress + sections) */
+  .middle {
+    display: flex; flex-direction: column;
+    justify-content: flex-start; padding: 0;
+  }
+  .headline {
+    font-family: var(--serif); font-size: var(--fs-lg); font-weight: 400;
+    line-height: 0.82; letter-spacing: -3.5px; color: var(--ink);
+    max-width: 1100px;
+    margin-top: 136px; margin-bottom: 32px;
+  }
+  .body {
+    font-family: var(--mono); font-size: var(--fs-sm); font-weight: 400;
+    color: var(--grey); line-height: 1.5; letter-spacing: 0.3px;
+    max-width: 1100px; min-height: 42px; margin-bottom: 32px;
+  }
+
+  /* Grid pinned to the bottom of slide via auto top margin */
+  .meth-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    column-gap: 56px; padding-top: 22px;
+    border-top: 1px solid var(--rule);
+    min-height: 225px;
+    align-content: start;
+    margin-top: auto;
+  }
+  .meth-card { display: flex; flex-direction: column; }
+  .meth-card-num {
+    font-family: var(--serif); font-size: var(--fs-md);
+    color: var(--ink); line-height: 1; letter-spacing: -0.5px;
+    margin-bottom: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .meth-card-num .total { color: var(--rule); }
+  .meth-card-label {
+    font-family: var(--mono); font-size: var(--fs-sm);
+    color: var(--grey); letter-spacing: 0.3px;
+    margin-bottom: 22px;
+  }
+  .meth-card-body {
+    font-family: var(--mono); font-size: var(--fs-sm);
+    color: var(--grey); letter-spacing: 0.3px; line-height: 1.5;
+  }
+
+  /* Panel content wrapper — display:contents so it doesn't affect flex layout */
+  .panel-content { display: none; }
+  .panel-content.active { display: contents; }
+
+  /* Active sub-tab (section slides) */
+  .subtab.active {
+    color: var(--grey); border-bottom-color: var(--grey);
+  }
+
+  /* Checkable items */
+  .item {
+    display: flex; align-items: flex-start;
+    cursor: pointer; user-select: none;
+    padding: 1px 0;
+  }
+  .item input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border: 1px solid var(--ink);
+    background: transparent;
+    margin: 4px 12px 0 0;
+    flex-shrink: 0; cursor: pointer; padding: 0;
+  }
+  .item input[type="checkbox"]:checked { background: var(--ink); }
+  .item input[type="checkbox"]:checked + .item-text {
+    color: var(--rule);
+    text-decoration: line-through;
+    text-decoration-color: var(--rule);
+    text-decoration-thickness: 1px;
+  }
+  .item-text { flex: 1; }
+</style>
+</head>
+<body>
+
+<!-- ============ PROGRESS ============ -->
+<div class="slide aggregator" data-slide="progress">
+  <div class="topbar">
+    <div class="topbar-left">
+      <a class="tab" data-goto="setup"><span class="tab-num">01</span>setup</a><span class="tab-sep">·</span><a class="tab" data-goto="onboard"><span class="tab-num">02</span>onboard</a><span class="tab-sep">·</span><a class="tab" data-goto="activate"><span class="tab-num">03</span>activate</a><span class="tab-sep">·</span><a class="tab" data-goto="trial"><span class="tab-num">04</span>trial</a><span class="tab-sep">·</span><a class="tab" data-goto="convert"><span class="tab-num">05</span>convert</a><span class="tab-sep">·</span><a class="tab" data-goto="reference"><span class="tab-num">06</span>reference</a>
+    </div>
+    <div class="topbar-right">
+      <a class="brand-link" href="https://www.acte.legal" target="_blank">acte.legal</a> · <a class="brand-link" href="https://admin.acte.legal" target="_blank">office onboarding</a>
+    </div>
+  </div>
+  <div class="middle">
+    <h1 class="headline">Progress.</h1>
+    <p class="body">Six sections take a notary office from outreach to a paying customer.<br>Click any tab above to open that section.</p>
+  </div>
+  <div class="meth-grid">
+    <div class="meth-card">
+      <div class="meth-card-num"><span id="items-done">0</span><span class="total"> / <span id="items-total">0</span></span></div>
+      <div class="meth-card-label">items checked</div>
+      <div class="meth-card-body">Total action items completed across all six sections. Every checked box on every page updates this count live.</div>
+    </div>
+    <div class="meth-card">
+      <div class="meth-card-num"><span id="sections-in-flight">0</span><span class="total"> / 6</span></div>
+      <div class="meth-card-label">sections in-flight</div>
+      <div class="meth-card-body">Sections where at least one action has been checked. Lets you see at a glance which workstreams are active.</div>
+    </div>
+    <div class="meth-card">
+      <div class="meth-card-num"><span id="sections-complete">0</span><span class="total"> / 6</span></div>
+      <div class="meth-card-label">sections complete</div>
+      <div class="meth-card-body">Sections where every action item is checked. Six completed sections means a fully onboarded paying customer.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SETUP ============ -->
+<div class="slide section" data-slide="setup" data-default-sub="tooling">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="section-tag"><span class="section-tag-num">01</span>setup</span><span class="subtab-sep">·</span><span class="subtab" data-sub="tooling">tooling</span><span class="subtab-sep">·</span><span class="subtab" data-sub="materials">materials</span>
+    </div>
+    <div class="topbar-right">
+      <a class="back-link" data-goto="progress">← progress</a>&nbsp;&nbsp;<a class="brand-link" href="https://www.acte.legal" target="_blank">acte.legal</a> · <a class="brand-link" href="https://admin.acte.legal" target="_blank">office onboarding</a>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="tooling">
+    <div class="middle">
+      <h1 class="headline">Tooling.</h1>
+      <p class="body">Get every system you'll touch wired up before first outreach.<br>Confirm credentials work end-to-end.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">dashboard access</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="setup:tooling:0:0"><span class="item-text">admin.acte.legal login confirmed</span></label>
+          <label class="item"><input type="checkbox" data-id="setup:tooling:0:1"><span class="item-text">notar.acte.legal sign-in verified</span></label>
+          <label class="item"><input type="checkbox" data-id="setup:tooling:0:2"><span class="item-text">Stripe dashboard — live access</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">backend access</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="setup:tooling:1:0"><span class="item-text">Supabase dashboard read access</span></label>
+          <label class="item"><input type="checkbox" data-id="setup:tooling:1:1"><span class="item-text">Internal tracker tool chosen</span></label>
+          <label class="item"><input type="checkbox" data-id="setup:tooling:1:2"><span class="item-text">Tracker template ready</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">comms ready</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="setup:tooling:2:0"><span class="item-text">Working email for notary outreach</span></label>
+          <label class="item"><input type="checkbox" data-id="setup:tooling:2:1"><span class="item-text">Phone or WhatsApp follow-up line</span></label>
+          <label class="item"><input type="checkbox" data-id="setup:tooling:2:2"><span class="item-text">Test inbox for B2C smoke</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="materials">
+    <div class="middle">
+      <h1 class="headline">Materials.</h1>
+      <p class="body">Have every artifact a notary will need at your fingertips.<br>No scrambling mid-onboarding.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">pricing reference</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="setup:materials:0:0"><span class="item-text">Plan price list — RON, mo + yr</span></label>
+          <label class="item"><input type="checkbox" data-id="setup:materials:0:1"><span class="item-text">VAT treatment confirmed in writing</span></label>
+          <label class="item"><input type="checkbox" data-id="setup:materials:0:2"><span class="item-text">Stripe Product/Price IDs ready</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">notary materials</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="setup:materials:1:0"><span class="item-text">Notary primer PDF — 1-page how-to</span></label>
+          <label class="item"><input type="checkbox" data-id="setup:materials:1:1"><span class="item-text">Support email + phone for notary</span></label>
+          <label class="item"><input type="checkbox" data-id="setup:materials:1:2"><span class="item-text">Sample agreement template</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">decisions locked</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="setup:materials:2:0"><span class="item-text">Default trial length — 30/60/90d</span></label>
+          <label class="item"><input type="checkbox" data-id="setup:materials:2:1"><span class="item-text">Partner policy decided</span></label>
+          <label class="item"><input type="checkbox" data-id="setup:materials:2:2"><span class="item-text">Stripe flow chosen for Bucket 8</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ONBOARD ============ -->
+<div class="slide section" data-slide="onboard" data-default-sub="outreach">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="section-tag"><span class="section-tag-num">02</span>onboard</span><span class="subtab-sep">·</span><span class="subtab" data-sub="outreach">outreach</span><span class="subtab-sep">·</span><span class="subtab" data-sub="pre-creation">pre-creation</span><span class="subtab-sep">·</span><span class="subtab" data-sub="office-creation">office creation</span><span class="subtab-sep">·</span><span class="subtab" data-sub="handoff">handoff</span>
+    </div>
+    <div class="topbar-right">
+      <a class="back-link" data-goto="progress">← progress</a>&nbsp;&nbsp;<a class="brand-link" href="https://www.acte.legal" target="_blank">acte.legal</a> · <a class="brand-link" href="https://admin.acte.legal" target="_blank">office onboarding</a>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="outreach">
+    <div class="middle">
+      <h1 class="headline">Outreach.</h1>
+      <p class="body">Establish the relationship and capture every field needed for office creation.<br>Agree on commercial terms in writing.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">make contact</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="onboard:outreach:0:0"><span class="item-text">Outreach made — call or email</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:outreach:0:1"><span class="item-text">Notary confirmed interest</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:outreach:0:2"><span class="item-text">Tracker row created</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">capture details</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="onboard:outreach:1:0"><span class="item-text">Office name, CUI, city, address</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:outreach:1:1"><span class="item-text">Contact name, role, email, phone</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:outreach:1:2"><span class="item-text">Email uniqueness checked</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">agree terms</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="onboard:outreach:2:0"><span class="item-text">Trial length agreed — 30/60/90d</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:outreach:2:1"><span class="item-text">Post-trial plan agreed</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:outreach:2:2"><span class="item-text">Written confirmation on file</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="pre-creation">
+    <div class="middle">
+      <h1 class="headline">Pre-creation.</h1>
+      <p class="body">Decide plan and billing cycle. Confirm partner mode.<br>Block fifteen to twenty minutes for the next step.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">plan &amp; billing</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="onboard:pre-creation:0:0"><span class="item-text">Plan tier matches agreement</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:pre-creation:0:1"><span class="item-text">Billing cycle matches agreement</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:pre-creation:0:2"><span class="item-text">Flagged partner / complimentary</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">Stripe posture</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="onboard:pre-creation:1:0"><span class="item-text">No Stripe charge at creation</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:pre-creation:1:1"><span class="item-text">15–20 min blocked on calendar</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:pre-creation:1:2"><span class="item-text">Notary briefed on email timing</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="office-creation">
+    <div class="middle">
+      <h1 class="headline">Office creation.</h1>
+      <p class="body">Create the office in admin.acte.legal with the exact captured fields.<br>Review before clicking — submission triggers the activation email.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">open &amp; fill</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="onboard:office-creation:0:0"><span class="item-text">admin.acte.legal signed in</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:office-creation:0:1"><span class="item-text">"+ Adaugă birou" clicked</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:office-creation:0:2"><span class="item-text">Date birou — name, CUI, city</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">contact &amp; plan</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="onboard:office-creation:1:0"><span class="item-text">Persoană de contact — 4 fields</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:office-creation:1:1"><span class="item-text">Plan — tier and billing cycle</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:office-creation:1:2"><span class="item-text">Revizuire opened, email re-checked</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">submit</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="onboard:office-creation:2:0"><span class="item-text">"Creează birou" clicked</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:office-creation:2:1"><span class="item-text">Success toast confirmed</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:office-creation:2:2"><span class="item-text">Notary called / messaged</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="handoff">
+    <div class="middle">
+      <h1 class="headline">Handoff.</h1>
+      <p class="body">Confirm the notary expects the email and knows what comes next.<br>Schedule your follow-up touchpoints.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">verbal handoff</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="onboard:handoff:0:0"><span class="item-text">Email arrival window communicated</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:handoff:0:1"><span class="item-text">Spam folder reminder given</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:handoff:0:2"><span class="item-text">Trial dates restated in email</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">written follow-up</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="onboard:handoff:1:0"><span class="item-text">Post-trial price + cycle restated</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:handoff:1:1"><span class="item-text">Notary primer PDF attached</span></label>
+          <label class="item"><input type="checkbox" data-id="onboard:handoff:1:2"><span class="item-text">48h activation check scheduled</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">schedule</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="onboard:handoff:2:0"><span class="item-text">Week-one call scheduled</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ACTIVATE ============ -->
+<div class="slide section" data-slide="activate" data-default-sub="handoff">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="section-tag"><span class="section-tag-num">03</span>activate</span><span class="subtab-sep">·</span><span class="subtab" data-sub="handoff">handoff</span><span class="subtab-sep">·</span><span class="subtab" data-sub="follow-up">follow-up</span><span class="subtab-sep">·</span><span class="subtab" data-sub="first-use">first-use</span>
+    </div>
+    <div class="topbar-right">
+      <a class="back-link" data-goto="progress">← progress</a>&nbsp;&nbsp;<a class="brand-link" href="https://www.acte.legal" target="_blank">acte.legal</a> · <a class="brand-link" href="https://admin.acte.legal" target="_blank">office onboarding</a>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="handoff">
+    <div class="middle">
+      <h1 class="headline">Handoff.</h1>
+      <p class="body">Office is created; now make sure the notary knows what's coming.<br>Out-of-band contact prevents email-in-spam panic.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">notify out-of-band</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="activate:handoff:0:0"><span class="item-text">Phone or WhatsApp the notary</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:handoff:0:1"><span class="item-text">Email comes from noreply@acte.legal</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:handoff:0:2"><span class="item-text">Tell them to check spam</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">send written confirmation</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="activate:handoff:1:0"><span class="item-text">Trial start + end dates in writing</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:handoff:1:1"><span class="item-text">Post-trial plan + price restated</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:handoff:1:2"><span class="item-text">Notary primer PDF attached</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">set your reminders</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="activate:handoff:2:0"><span class="item-text">Calendar — check activation in 48h</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:handoff:2:1"><span class="item-text">Calendar — week 1 check-in</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:handoff:2:2"><span class="item-text">Status — awaiting activation</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="follow-up">
+    <div class="middle">
+      <h1 class="headline">Follow-up.</h1>
+      <p class="body">At 48h, confirm the notary actually activated.<br>If stuck, you have one easy resend before troubleshooting.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">check status</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="activate:follow-up:0:0"><span class="item-text">Open admin.acte.legal → BIROURI</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:follow-up:0:1"><span class="item-text">Neactivat pill gone = activated</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:follow-up:0:2"><span class="item-text">Red pill still showing = blocked</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">resend if needed</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="activate:follow-up:1:0"><span class="item-text">Open office → Detalii → Abonament</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:follow-up:1:1"><span class="item-text">Click Retrimite link de activare</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:follow-up:1:2"><span class="item-text">Confirm toast — link sent</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">escalate if still stuck</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="activate:follow-up:2:0"><span class="item-text">Phone/WhatsApp the notary</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:follow-up:2:1"><span class="item-text">Schedule screen-share walkthrough</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:follow-up:2:2"><span class="item-text">Update tracker — activation stuck</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="first-use">
+    <div class="middle">
+      <h1 class="headline">First use.</h1>
+      <p class="body">Prove the system works end-to-end with a real test case.<br>This is the most critical bucket — do it on a call.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">submit test reservation</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="activate:first-use:0:0"><span class="item-text">Open www.acte.legal in incognito</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:first-use:0:1"><span class="item-text">Pick the new office as destination</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:first-use:0:2"><span class="item-text">Submit with your test client email</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">walk through Pregătește act</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="activate:first-use:1:0"><span class="item-text">Notary opens the test case</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:first-use:1:1"><span class="item-text">Notary clicks Pregătește act</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:first-use:1:2"><span class="item-text">PDF generates + downloads correctly</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">confirm emails landed</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="activate:first-use:2:0"><span class="item-text">B2C email — your test inbox</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:first-use:2:1"><span class="item-text">B2B email — notary's inbox</span></label>
+          <label class="item"><input type="checkbox" data-id="activate:first-use:2:2"><span class="item-text">Tracker status — active, in trial</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TRIAL ============ -->
+<div class="slide section" data-slide="trial" data-default-sub="monitoring">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="section-tag"><span class="section-tag-num">04</span>trial</span><span class="subtab-sep">·</span><span class="subtab" data-sub="monitoring">monitoring</span><span class="subtab-sep">·</span><span class="subtab" data-sub="engagement">engagement</span>
+    </div>
+    <div class="topbar-right">
+      <a class="back-link" data-goto="progress">← progress</a>&nbsp;&nbsp;<a class="brand-link" href="https://www.acte.legal" target="_blank">acte.legal</a> · <a class="brand-link" href="https://admin.acte.legal" target="_blank">office onboarding</a>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="monitoring">
+    <div class="middle">
+      <h1 class="headline">Monitoring.</h1>
+      <p class="body">Track usage and watch for friction throughout the trial.<br>Catch disengagement early, not at T-14.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">calendar reminders</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="trial:monitoring:0:0"><span class="item-text">T-14 days before trial end</span></label>
+          <label class="item"><input type="checkbox" data-id="trial:monitoring:0:1"><span class="item-text">T-7 days before trial end</span></label>
+          <label class="item"><input type="checkbox" data-id="trial:monitoring:0:2"><span class="item-text">T-1 day before trial end</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">usage tracking</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="trial:monitoring:1:0"><span class="item-text">Weekly DOSARE count check</span></label>
+          <label class="item"><input type="checkbox" data-id="trial:monitoring:1:1"><span class="item-text">Note any dropping engagement</span></label>
+          <label class="item"><input type="checkbox" data-id="trial:monitoring:1:2"><span class="item-text">Reach out proactively if usage dips</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">feedback capture</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="trial:monitoring:2:0"><span class="item-text">Log feature requests in tracker</span></label>
+          <label class="item"><input type="checkbox" data-id="trial:monitoring:2:1"><span class="item-text">Log bugs — escalate to George</span></label>
+          <label class="item"><input type="checkbox" data-id="trial:monitoring:2:2"><span class="item-text">Note any churn risk signals</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="engagement">
+    <div class="middle">
+      <h1 class="headline">Engagement.</h1>
+      <p class="body">Stay in touch on a schedule, not just when problems hit.<br>By T-14 you should know if they're converting.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">scheduled check-ins</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="trial:engagement:0:0"><span class="item-text">Week 1 call — catch early friction</span></label>
+          <label class="item"><input type="checkbox" data-id="trial:engagement:0:1"><span class="item-text">Mid-trial call — gauge engagement</span></label>
+          <label class="item"><input type="checkbox" data-id="trial:engagement:0:2"><span class="item-text">T-14 call — mention conversion</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">active support</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="trial:engagement:1:0"><span class="item-text">Answer questions within 24h</span></label>
+          <label class="item"><input type="checkbox" data-id="trial:engagement:1:1"><span class="item-text">Document recurring questions</span></label>
+          <label class="item"><input type="checkbox" data-id="trial:engagement:1:2"><span class="item-text">Update primer PDF if needed</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">pre-conversion decision</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="trial:engagement:2:0"><span class="item-text">Engaged — proceed normally</span></label>
+          <label class="item"><input type="checkbox" data-id="trial:engagement:2:1"><span class="item-text">Borderline — extra call before T-14</span></label>
+          <label class="item"><input type="checkbox" data-id="trial:engagement:2:2"><span class="item-text">Disengaged — extend/discount/let go</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CONVERT ============ -->
+<div class="slide section" data-slide="convert" data-default-sub="pre-conversion">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="section-tag"><span class="section-tag-num">05</span>convert</span><span class="subtab-sep">·</span><span class="subtab" data-sub="pre-conversion">pre-conversion</span><span class="subtab-sep">·</span><span class="subtab" data-sub="payment">payment</span><span class="subtab-sep">·</span><span class="subtab" data-sub="post-conversion">post-conversion</span>
+    </div>
+    <div class="topbar-right">
+      <a class="back-link" data-goto="progress">← progress</a>&nbsp;&nbsp;<a class="brand-link" href="https://www.acte.legal" target="_blank">acte.legal</a> · <a class="brand-link" href="https://admin.acte.legal" target="_blank">office onboarding</a>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="pre-conversion">
+    <div class="middle">
+      <h1 class="headline">Pre-conversion.</h1>
+      <p class="body">Verify pre-conditions before sending any payment link.<br>Stripe live mode must be confirmed first.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">pre-conditions</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="convert:pre-conversion:0:0"><span class="item-text">Stripe live mode confirmed</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:pre-conversion:0:1"><span class="item-text">Stripe Product/Price IDs verified</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:pre-conversion:0:2"><span class="item-text">Notary-side flow chosen</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">T-14 reminder</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="convert:pre-conversion:1:0"><span class="item-text">Trial end date — calendar day</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:pre-conversion:1:1"><span class="item-text">Plan + price restated in writing</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:pre-conversion:1:2"><span class="item-text">Heads-up on payment link at T-7</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">stakeholder alignment</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="convert:pre-conversion:2:0"><span class="item-text">George briefed on conversion</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:pre-conversion:2:1"><span class="item-text">Backup decision if no-pay</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:pre-conversion:2:2"><span class="item-text">Tracker status — conversion pending</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="payment">
+    <div class="middle">
+      <h1 class="headline">Payment.</h1>
+      <p class="body">Generate the Stripe link, send it, monitor daily for completion.<br>Webhook fires within ~1 min of payment.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">generate payment link</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="convert:payment:0:0"><span class="item-text">Open dashboard.stripe.com</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:payment:0:1"><span class="item-text">Create Payment Link or invoice</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:payment:0:2"><span class="item-text">Email link to notary at T-7</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">monitor stripe</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="convert:payment:1:0"><span class="item-text">Daily check — Stripe Customers</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:payment:1:1"><span class="item-text">Search by notary's email</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:payment:1:2"><span class="item-text">Watch for active subscription</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">monitor dashboard</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="convert:payment:2:0"><span class="item-text">office → Detalii → Abonament</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:payment:2:1"><span class="item-text">subscription_status = active</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:payment:2:2"><span class="item-text">stripe_customer_id populates</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="post-conversion">
+    <div class="middle">
+      <h1 class="headline">Post-conversion.</h1>
+      <p class="body">Confirm the charge landed and shift to account management.<br>Or, if no payment, pick a clean resolution path.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">if paid — confirm + welcome</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="convert:post-conversion:0:0"><span class="item-text">First charge visible in Stripe</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:post-conversion:0:1"><span class="item-text">Send welcome-to-paid email</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:post-conversion:0:2"><span class="item-text">Tracker status — converted, paid</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">if not paid — pick a path</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="convert:post-conversion:1:0"><span class="item-text">Extend trial — email-only</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:post-conversion:1:1"><span class="item-text">Suspendă — pause access</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:post-conversion:1:2"><span class="item-text">Dezactivează — clean churn</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">handoff to account mgmt</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="convert:post-conversion:2:0"><span class="item-text">Schedule 1-month check-in</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:post-conversion:2:1"><span class="item-text">Schedule 3-month check-in</span></label>
+          <label class="item"><input type="checkbox" data-id="convert:post-conversion:2:2"><span class="item-text">Move ticket to account mgmt</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ REFERENCE ============ -->
+<div class="slide section" data-slide="reference" data-default-sub="tools">
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="section-tag"><span class="section-tag-num">06</span>reference</span><span class="subtab-sep">·</span><span class="subtab" data-sub="tools">tools</span><span class="subtab-sep">·</span><span class="subtab" data-sub="escalation">escalation</span><span class="subtab-sep">·</span><span class="subtab" data-sub="glossary">glossary</span>
+    </div>
+    <div class="topbar-right">
+      <a class="back-link" data-goto="progress">← progress</a>&nbsp;&nbsp;<a class="brand-link" href="https://www.acte.legal" target="_blank">acte.legal</a> · <a class="brand-link" href="https://admin.acte.legal" target="_blank">office onboarding</a>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="tools">
+    <div class="middle">
+      <h1 class="headline">Tools.</h1>
+      <p class="body">Every system you'll touch, in one place.<br>Bookmark these.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">dashboards</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="reference:tools:0:0"><span class="item-text">admin.acte.legal — workspace</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:tools:0:1"><span class="item-text">notar.acte.legal — notary view</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:tools:0:2"><span class="item-text">www.acte.legal — public site</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">backend</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="reference:tools:1:0"><span class="item-text">supabase.com/dashboard — DB</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:tools:1:1"><span class="item-text">Read access for most cases</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:tools:1:2"><span class="item-text">George handles writes</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">payments</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="reference:tools:2:0"><span class="item-text">dashboard.stripe.com</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:tools:2:1"><span class="item-text">Live mode for conversions</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:tools:2:2"><span class="item-text">Test mode is sandbox only</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="escalation">
+    <div class="middle">
+      <h1 class="headline">Escalation.</h1>
+      <p class="body">Know when to escalate and to whom.<br>Don't troubleshoot at the EF level — screenshot and send.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">escalate to George</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="reference:escalation:0:0"><span class="item-text">Office creation fails (500)</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:escalation:0:1"><span class="item-text">Activation email never arrives</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:escalation:0:2"><span class="item-text">PDF or Stripe link broken</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">never DIY</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="reference:escalation:1:0"><span class="item-text">Refund or deletion requests</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:escalation:1:1"><span class="item-text">Permission changes</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:escalation:1:2"><span class="item-text">Schema-touching SQL</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">screenshot template</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="reference:escalation:2:0"><span class="item-text">Screen + console (F12)</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:escalation:2:1"><span class="item-text">Office name + case_ref</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:escalation:2:2"><span class="item-text">Time + action just before issue</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="panel-content" data-panel="glossary">
+    <div class="middle">
+      <h1 class="headline">Glossary.</h1>
+      <p class="body">Terms you'll hear daily, defined plainly.<br>Romanian preserved where it's the UI label.</p>
+    </div>
+    <div class="meth-grid">
+      <div class="meth-card" data-card="0">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">lifecycle</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="reference:glossary:0:0"><span class="item-text">Neactivat — not signed in</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:glossary:0:1"><span class="item-text">Activ — signed in at least once</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:glossary:0:2"><span class="item-text">Suspendat — paused, recoverable</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="1">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">technical</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="reference:glossary:1:0"><span class="item-text">EF — edge function</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:glossary:1:1"><span class="item-text">RPC — DB procedure call</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:glossary:1:2"><span class="item-text">CUI — Romanian tax ID</span></label>
+        </div>
+      </div>
+      <div class="meth-card" data-card="2">
+        <div class="meth-card-num">0</div>
+        <div class="meth-card-label">document</div>
+        <div class="meth-card-body">
+          <label class="item"><input type="checkbox" data-id="reference:glossary:2:0"><span class="item-text">Dosar — case file</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:glossary:2:1"><span class="item-text">Pregătește act — generate PDF</span></label>
+          <label class="item"><input type="checkbox" data-id="reference:glossary:2:2"><span class="item-text">Rezervare — client reservation</span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORE_KEY = 'acte.playbook.checks';
+  const SECTIONS_META = {setup:{items:18}, onboard:{items:31}, activate:{items:27}, trial:{items:18}, convert:{items:27}, reference:{items:27}};
+  const TOTAL = Object.values(SECTIONS_META).reduce((a,b)=>a+b.items,0);
+  document.getElementById('items-total').textContent = TOTAL;
+
+  function loadChecks(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'{}')}catch(e){return{}}}
+  function saveChecks(s){try{localStorage.setItem(STORE_KEY,JSON.stringify(s))}catch(e){}}
+
+  // ─── Slide nav ───
+  function gotoSlide(id) {
+    document.querySelectorAll('.slide').forEach(s => s.classList.toggle('active', s.dataset.slide === id));
+    // Initialise default sub when entering a section slide
+    const slide = document.querySelector(`.slide[data-slide="${id}"]`);
+    if (slide && slide.classList.contains('section')) {
+      const def = slide.dataset.defaultSub;
+      const hash = window.location.hash.slice(1);
+      const targetSub = (hash && slide.querySelector(`.subtab[data-sub="${hash}"]`)) ? hash : def;
+      activateSubFor(slide, targetSub);
+    }
+    if (id === 'progress') refreshAggregator();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('[data-goto]').forEach(el => {
+    el.addEventListener('click', e => { e.preventDefault(); gotoSlide(el.dataset.goto); });
+  });
+
+  // ─── Sub-tab nav ───
+  function activateSubFor(slide, sub) {
+    slide.querySelectorAll('.subtab').forEach(t => t.classList.toggle('active', t.dataset.sub === sub));
+    slide.querySelectorAll('.panel-content').forEach(p => p.classList.toggle('active', p.dataset.panel === sub));
+  }
+  document.querySelectorAll('.slide.section').forEach(slide => {
+    slide.querySelectorAll('.subtab').forEach(t => {
+      t.addEventListener('click', () => activateSubFor(slide, t.dataset.sub));
+    });
+    // Init default
+    activateSubFor(slide, slide.dataset.defaultSub);
+  });
+
+  // ─── Card counter ───
+  function refreshCard(card) {
+    const n = card.querySelectorAll('input:checked').length;
+    card.querySelector('.meth-card-num').textContent = n;
+  }
+
+  // ─── Aggregator counters ───
+  function refreshAggregator() {
+    const s = loadChecks();
+    let done=0, inflight=0, complete=0;
+    Object.entries(SECTIONS_META).forEach(([name, meta]) => {
+      const k = Object.keys(s).filter(x => x.startsWith(name+':')).length;
+      done += k;
+      if (k>0) inflight++;
+      if (k>=meta.items && meta.items>0) complete++;
+    });
+    document.getElementById('items-done').textContent = done;
+    document.getElementById('sections-in-flight').textContent = inflight;
+    document.getElementById('sections-complete').textContent = complete;
+  }
+
+  // ─── Wire checkboxes ───
+  document.querySelectorAll('input[type=checkbox][data-id]').forEach(cb => {
+    const id = cb.dataset.id;
+    const st = loadChecks();
+    if (st[id]) cb.checked = true;
+    cb.addEventListener('change', () => {
+      const s = loadChecks();
+      if (cb.checked) s[id] = true; else delete s[id];
+      saveChecks(s);
+      // Update local card
+      refreshCard(cb.closest('.meth-card'));
+      // Update aggregator
+      refreshAggregator();
+    });
+  });
+  // Initial card refresh
+  document.querySelectorAll('.meth-card').forEach(c => { if (c.querySelector('input[type=checkbox]')) refreshCard(c); });
+  refreshAggregator();
+
+  // ─── Initial route ───
+  // Hash format: #<slide> or #<slide>/<sub>
+  function routeFromHash() {
+    const h = window.location.hash.slice(1);
+    if (!h) { gotoSlide('progress'); return; }
+    const [slide, sub] = h.split('/');
+    if (document.querySelector(`.slide[data-slide="${slide}"]`)) {
+      gotoSlide(slide);
+      if (sub) {
+        const s = document.querySelector(`.slide[data-slide="${slide}"]`);
+        if (s && s.querySelector(`.subtab[data-sub="${sub}"]`)) {
+          activateSubFor(s, sub);
+        }
+      }
+    } else {
+      gotoSlide('progress');
+    }
+  }
+  window.addEventListener('hashchange', routeFromHash);
+  routeFromHash();
+</script>
+</body>
+</html>
